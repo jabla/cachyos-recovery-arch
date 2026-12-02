@@ -19,12 +19,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Retried: a mirror flake would otherwise fail the run.
-      - name: Install the toolchain and the package's dependencies
+      - name: Install the toolchain
         run: |
-          deps=$(sed -n 's/^\tdepends = //p' aur/.SRCINFO)
           for i in 1 2 3; do
-            # shellcheck disable=SC2086
-            pacman -Syu --noconfirm --needed base-devel namcap shellcheck $deps && exit 0
+            pacman -Syu --noconfirm --needed base-devel namcap shellcheck && exit 0
             if [ "$i" -lt 3 ]; then
               echo "::warning::pacman failed (attempt $i of 3), retrying in 30 s"
               sleep 30
@@ -42,12 +40,10 @@ jobs:
         shell: bash
         run: runuser -u builder -- makepkg --printsrcinfo | diff -u .SRCINFO -
 
-      - name: Build the package with the patches
+      - name: Build the package
         working-directory: aur
         run: runuser -u builder -- makepkg --noconfirm
 
-      # Expected warnings: no ELF files, the `env` shebangs, every
-      # dependency "may not be needed" (the image build uses them).
       - name: namcap
         working-directory: aur
         shell: bash
@@ -57,26 +53,4 @@ jobs:
 
       - name: shellcheck
         working-directory: aur
-        run: |
-          shellcheck -e SC1091 cachyos-recovery-build
-          shellcheck -s bash initcpio-install
-
-      # The package's own hook builds nothing in a container: call
-      # mkinitcpio the way it does. ttf-hack is a font the image must leave out.
-      - name: Check the contents of a recovery image
-        run: |
-          pacman -S --noconfirm --needed linux ttf-hack
-          pacman -U --noconfirm aur/*.pkg.tar.zst
-          kver=$(basename /usr/lib/modules/*/)
-          mkinitcpio -c /usr/lib/cachyos-recovery/mkinitcpio.conf --nopost \
-            -D /usr/lib/cachyos-recovery/initcpio -D /usr/lib/initcpio -k "$kver" -g /tmp/recovery.img
-          mkdir /tmp/img
-          cd /tmp/img
-          lsinitcpio -x /tmp/recovery.img
-          grep -q '^root:' etc/passwd
-          grep -q '^dbus:' etc/passwd
-          grep -q '^dbus:' etc/group
-          test -s usr/share/fonts/TTF/DejaVuSansMono.ttf
-          test "$(readlink etc/initrd-release)" = os-release
-          grep -qx 'IMAGE_ID=cachyos-recovery' etc/os-release
-          if find usr/share/fonts -type f ! -name 'DejaVu*' | grep .; then exit 1; fi
+        run: shellcheck -s sh cachyos-recovery.install

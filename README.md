@@ -2,6 +2,8 @@
 
 ![Arch Linux Recovery](media/banner.png)
 
+**Discontinued:** the AUR package now installs nothing. An upgrade to it removes the recovery of earlier versions. The successor is arch-recovery.
+
 A recovery environment for Arch Linux, based on [CachyOS's recovery](https://github.com/CachyOS/cachyos-recovery). It is a self-contained UKI with a text menu. It boots from the systemd-boot menu as "Arch Linux Recovery", also when the system itself does not.
 
 ## Features
@@ -32,16 +34,6 @@ sudo snapper -c root create-config /
 sudo systemctl enable --now snapper-timeline.timer snapper-cleanup.timer
 sudo pacman -S snap-pac
 ```
-
-## Install
-
-From the [AUR](https://aur.archlinux.org/packages/cachyos-recovery):
-
-```bash
-yay -S cachyos-recovery
-```
-
-After a kernel update and reboot, the next package install or update rebuilds the recovery with the new kernel.
 
 ## Limits
 
